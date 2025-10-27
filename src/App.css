@@ -1,42 +1,376 @@
-#root {
-  max-width: 1280px;
+/* ========================================
+FIX DE SCROLL (Parte 3): Layout principal
+========================================
+*/
+
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* Ocupa el 100% del alto de la ventana */
+  overflow: hidden; /* El layout general no tiene scroll */
+}
+
+.app-header {
+  flex-shrink: 0; /* El header no se encoge */
+  background: var(--color-bg-light);
+  padding: 20px 24px;
+  border-bottom: 3px solid var(--color-bg-dark);
+}
+
+.header-inner {
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 2rem;
+}
+
+.main-container {
+  flex-grow: 1; /* Ocupa todo el espacio restante */
+  overflow: hidden; /* IMPORTANTE: este contenedor no scrollea */
+  padding: 24px;
+  display: grid;
+  gap: 24px;
+}
+
+/* Cuando el PDF está cargado, activa el layout de 2 columnas */
+.main-container.has-pdf {
+  grid-template-columns: clamp(320px, 25vw, 420px) 1fr;
+}
+
+/* --- NUEVO: MEDIA QUERY PARA RESPONSIVE ---
+  En pantallas de 900px o menos, apilamos los paneles.
+*/
+@media (max-width: 900px) {
+  .main-container.has-pdf {
+    /* Apila los paneles verticalmente */
+    grid-template-columns: 1fr;
+  }
+  
+  /* Damos un alto máximo a los paneles en móvil
+     para que no sean excesivamente largos si no tienen contenido
+  */
+  .left-panel, 
+  .right-panel {
+    max-height: 70vh;
+  }
+}
+/* --- FIN MEDIA QUERY --- */
+
+
+/* LA SOLUCIÓN AL SCROLL:
+  Los paneles SÍ tienen scroll, pero de forma independiente.
+*/
+.left-panel,
+.right-panel {
+  background: var(--color-bg-light);
+  border-radius: 12px;
+  padding: 24px;
+  overflow-y: auto; /* <-- ¡AQUÍ ESTÁ LA MAGIA! */
+  
+  /* Para que el scroll sea más suave en Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-indigo) var(--color-bg-dark);
+}
+
+/* Estilo de scrollbar para Chrome/Safari */
+.left-panel::-webkit-scrollbar,
+.right-panel::-webkit-scrollbar {
+  width: 8px;
+}
+.left-panel::-webkit-scrollbar-track,
+.right-panel::-webkit-scrollbar-track {
+  background: var(--color-bg-dark);
+  border-radius: 4px;
+}
+.left-panel::-webkit-scrollbar-thumb,
+.right-panel::-webkit-scrollbar-thumb {
+  background-color: var(--color-indigo);
+  border-radius: 4px;
+}
+
+
+/* ========================================
+FIX DE GRID DE PÁGINAS (Parte 4): Layout del Visor
+========================================
+*/
+.right-panel {
+  display: flex; /* Hacemos que el panel sea flex... */
+  flex-direction: column; /* ...para que el título esté arriba... */
+  gap: 20px;
+}
+
+.pdf-viewer-container {
+  flex-grow: 1; /* ...y el visor ocupe el espacio restante */
+  background: var(--color-bg-dark); /* Fondo interior más oscuro */
+  border-radius: 8px;
+  padding: 20px;
+  min-height: 300px; /* Altura mínima por si acaso */
+}
+
+/* LA SOLUCIÓN AL GRID:
+  Aplicamos grid al contenedor que SÍ envuelve las páginas
+  (el <Document> de react-pdf)
+*/
+.pdf-viewer-grid {
+  display: grid;
+  /* --- CAMBIO: Páginas más grandes ---
+    Cambiamos 220px a 300px.
+    Ahora las columnas (páginas) serán de 300px como mínimo,
+    haciéndolas más grandes, pero seguirán siendo responsivas.
+  */
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  align-content: start; /* Alinea los items al inicio */
+}
+
+
+/* ========================================
+NUEVOS ESTILOS (Look & Feel)
+========================================
+*/
+
+/* Títulos */
+.header-title {
+  margin: 0;
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 600;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-subtitle {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  opacity: 0.8;
+  font-size: clamp(14px, 1.5vw, 16px);
+}
+.section-title {
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 600;
+  color: var(--color-accent); /* Color acento naranja */
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-indigo);
+}
+.panel-section {
+  margin-bottom: 24px;
+}
+.panel-section:last-child {
+  margin-bottom: 0;
+}
+
+
+/* Formularios (Inputs, Selects) */
+.input-field {
+  font-family: var(--font-primary);
+  font-size: 15px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-indigo);
+  border-radius: 8px;
+  background: var(--color-bg-dark);
+  color: var(--color-text);
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px rgba(253, 177, 122, 0.4);
+}
+.input-field::placeholder {
+  color: var(--color-indigo);
+  opacity: 0.8;
+}
+
+/* Estilo del <select> */
+select.input-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23676f9d' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  padding-right: 40px;
+}
+
+/* Contenedores de inputs */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.field span {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.field.small {
+  max-width: 120px;
+}
+.range-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dash {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-indigo);
+  padding-bottom: 10px;
+}
+
+
+/* Botones */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--color-accent);
+  color: var(--color-bg-dark); /* Texto oscuro para contraste */
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.1s ease, box-shadow 0.2s ease;
+  width: 100%;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(253, 177, 122, 0.2);
+}
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--color-accent);
+  border: 2px solid var(--color-accent);
+  width: auto;
+  margin-left: auto; /* Alinea el botón de descarga a la derecha */
+}
+.btn.ghost:hover {
+  background: rgba(253, 177, 122, 0.1);
+  box-shadow: none;
+}
+
+/* Botones de Iconos (Girar, Borrar) */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-indigo);
+  color: var(--color-text);
+  border: none;
+  border-radius: 6px;
+  width: 40px;
+  height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.btn-icon:hover {
+  background: #7a84b3; /* Un poco más claro */
+}
+
+/* Botón de restaurar */
+.btn-icon.restore {
+  width: 100%;
+  background: var(--color-accent);
+  color: var(--color-bg-dark);
+  font-weight: 600;
+}
+.btn-icon.restore:hover {
+  background: #fdbd90;
+}
+
+
+/* Panel de Rangos */
+.split-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+.range-item {
+  background: var(--color-bg-dark);
+  border: 1px solid var(--color-indigo);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+
+/* Miniaturas de Página */
+.page-thumbnail {
+  border: 1px solid var(--color-indigo);
+  background: var(--color-bg-light);
+  padding: 12px;
+  border-radius: 8px;
+  position: relative;
+  box-shadow: var(--shadow);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+.page-thumbnail:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-accent);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.page-canvas-container {
+  width: 100%;
+  aspect-ratio: 1 / 1.414; /* Proporción A4 */
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff; /* Fondo blanco para la página */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+/* Este 'wrap' es necesario para que el canvas de react-pdf
+  se escale correctamente dentro del contenedor A4
+*/
+.page-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/*
+  --- ESTILO CLAVE PARA RESPONSIVE DE PDF ---
+  Esto asegura que el canvas renderizado por react-pdf
+  NUNCA sea más grande que su contenedor.
+*/
+.page-canvas-wrap canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.page-label {
+  margin: 6px 0 10px;
   text-align: center;
+  font-size: 13px;
+  color: var(--color-text);
+  opacity: 0.8;
+  font-weight: 600;
 }
-
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
+.page-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
 }
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+.page-controls .btn-icon {
+  flex-grow: 1;
 }
